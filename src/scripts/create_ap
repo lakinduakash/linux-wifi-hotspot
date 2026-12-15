@@ -379,6 +379,42 @@ regdomain_hint() {
        hotspot with --freq-band 2.4."
 }
 
+# DFS (radar detection) channels are flagged "no IR" as well, so they fail the
+# same check, but no regulatory setting lifts that: an access point can not be
+# started on them. When the channel came from the network WIFI_IFACE is
+# connected to, that network is where it has to change.
+dfs_hint() {
+    local IFACE CHANNEL_NUM
+    IFACE=$1
+    CHANNEL_NUM=$2
+    [[ $USE_IWCONFIG -eq 1 || $FREQ_BAND != 5 ]] && return 0
+    get_adapter_info ${IFACE} 2>/dev/null |
+        grep " \(49[0-9][0-9]\|5[0-9]\{3\}\)\(\.0\+\)\? MHz \[${CHANNEL_NUM}\]" |
+        grep -q "radar detection" || return 0
+    echo "
+       Channel ${CHANNEL_NUM} is a DFS (radar detection) channel, an access point
+       can not be started on it."
+    if [[ "$AP_MAX_CHANNELS" == 1 && "$WIFI_IFACE_CHANNEL" == "$CHANNEL_NUM" ]]; then
+        echo "       ${IFACE} is connected on this channel, and your adapter can only
+       run the access point on the channel it is connected on. Connect ${IFACE}
+       to the network on 2.4GHz or on a non DFS 5GHz channel (36-48 in most
+       countries), or share a different uplink such as ethernet."
+    else
+        echo "       Pick a non DFS channel with -c, such as 36."
+    fi
+}
+
+# Say why a channel was refused, when the reason is known.
+channel_hint() {
+    local HINT
+    HINT=$(regdomain_hint "$1")
+    if [[ -n "$HINT" ]]; then
+        echo "$HINT"
+    else
+        dfs_hint "$1" "$2"
+    fi
+}
+
 # Widest channel (MHz) the active regulatory domain permits at a frequency.
 # iw reg get can print both a global and a per-phy section, so take the most
 # restrictive rule that covers the frequency. Prints nothing when unknown.
@@ -2119,9 +2155,9 @@ else
         echo -e "Your adapter can not transmit to channel ${CHANNEL}" >&2
         CHANNEL=$WIFI_IFACE_CHANNEL
         echo -e "Falling back to channel ${CHANNEL}"
-        can_transmit_to_channel "${WIFI_IFACE}" "${CHANNEL}" || die "Your adapter can not transmit to channel ${CHANNEL}, frequency band ${FREQ_BAND}GHz.$(regdomain_hint ${WIFI_IFACE})"
+        can_transmit_to_channel "${WIFI_IFACE}" "${CHANNEL}" || die "Your adapter can not transmit to channel ${CHANNEL}, frequency band ${FREQ_BAND}GHz.$(channel_hint ${WIFI_IFACE} ${CHANNEL})"
     else
-        die "Your adapter can not transmit to channel ${CHANNEL}, frequency band ${FREQ_BAND}GHz.$(regdomain_hint ${WIFI_IFACE})"
+        die "Your adapter can not transmit to channel ${CHANNEL}, frequency band ${FREQ_BAND}GHz.$(channel_hint ${WIFI_IFACE} ${CHANNEL})"
     fi
 fi
 
