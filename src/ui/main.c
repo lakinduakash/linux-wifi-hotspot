@@ -44,7 +44,7 @@ static void activate(GtkApplication *app, gpointer data) {
 int main(int argc, char **argv) {
     GtkApplication *app = gtk_application_new(
         "com.lakinduakash.wifihotspot",
-        G_APPLICATION_DEFAULT_FLAGS
+        (GApplicationFlags) 0
     );
 
     g_signal_connect(app, "activate", G_CALLBACK(activate), NULL);
