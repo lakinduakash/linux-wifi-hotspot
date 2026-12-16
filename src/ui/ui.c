@@ -544,6 +544,7 @@ void init_ui_from_config() {
         return;
 
     ConfigValues *values = getConfigValues();
+    configValues = *values;
 
     if (values->ssid != NULL)
         gtk_editable_set_text(GTK_EDITABLE(entry_ssid), values->ssid);
