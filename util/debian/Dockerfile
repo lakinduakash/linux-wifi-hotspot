@@ -1,10 +1,10 @@
-FROM ubuntu:20.04
+FROM ubuntu:26.04
 
 ARG GIT_TAG=master
 ARG GIT_URL=https://github.com/lakinduakash/linux-wifi-hotspot/archive/${GIT_TAG}.tar.gz
 
 # Retrieve dependencies
-RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y debhelper devscripts build-essential pkg-config libgtk-4-dev
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y debhelper devscripts build-essential pkg-config libgtk-4-dev libqrencode-dev
 
 # Clone source code
 WORKDIR /root
