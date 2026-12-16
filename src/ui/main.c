@@ -29,6 +29,14 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "ui.h"
 
 static void activate(GtkApplication *app, gpointer data) {
+     GtkWindow *existing = gtk_application_get_active_window(app);
+
+     // Use existing window if running.
+     if (existing != NULL) {
+         gtk_window_present(existing);
+         return;
+     }
+
     if (initUi(app) != 0)
         g_application_quit(G_APPLICATION(app));
 }
