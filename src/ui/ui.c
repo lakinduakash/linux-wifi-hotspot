@@ -550,6 +550,9 @@ int initUi(GtkApplication *app) {
 
 
 void init_ui_from_config() {
+    // Start with no interfaces selected
+    gtk_drop_down_set_selected(combo_wifi, GTK_INVALID_LIST_POSITION);
+    gtk_drop_down_set_selected(combo_internet, GTK_INVALID_LIST_POSITION);
 
     if (read_config_file() != READ_CONFIG_FILE_SUCCESS)
         return;
@@ -696,10 +699,12 @@ void init_interface_list()
    to the interfaces this machine actually has. */
 void select_default_interfaces(){
 
-    if(gtk_drop_down_get_selected(combo_wifi) < 0 && wifi_iface_list_length > 0)
+    if(gtk_drop_down_get_selected(combo_wifi) == GTK_INVALID_LIST_POSITION &&
+       wifi_iface_list_length > 0)
         gtk_drop_down_set_selected(combo_wifi, 0);
 
-    if(gtk_drop_down_get_selected(combo_internet) < 0 && iface_list_length > 0){
+    if(gtk_drop_down_get_selected(combo_internet) == GTK_INVALID_LIST_POSITION &&
+       iface_list_length > 0){
 
         const char *route_iface = get_default_route_interface();
         int id = -1;
