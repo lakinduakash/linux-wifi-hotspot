@@ -39,8 +39,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "ui.h"
 #include "read_config.h"
 #include "util.h"
-#include "about_ui.h"
-#include "qr_ui.h"
+#include "dialogs.h"
 
 #define BUFSIZE 512
 #define CMD_BUFSIZE 2304

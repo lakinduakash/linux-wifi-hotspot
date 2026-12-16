@@ -1,8 +1,5 @@
-//
-// Created by lakinduakash on 13/04/19.
-//
 /*
-Copyright (c) 2021, lakinduaksh
+Copyright (c) 2026, lakinduaksh
         All rights reserved.
 
 Redistribution and use in source and binary forms, with or without
@@ -28,29 +25,12 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
  */
 
-
+#ifndef WIHOTSPOT_DIALOGS_H
+#define WIHOTSPOT_DIALOGS_H
 
 #include <gtk/gtk.h>
-#include "about_ui.h"
 
-static GtkBuilder *builder;
-static GError *error = NULL;
+void show_info(GtkWidget *widget, gpointer root);
+void open_qr(GtkWidget *widget, gpointer window, const char* image_path);
 
-void show_info(GtkWidget *widget, gpointer root) {
-
-    builder = gtk_builder_new();
-
-    // Load UI description from compiled resource
-    gtk_builder_add_from_resource(builder,"/org/gtk/wihotspot/about.ui",&error);
-
-    GtkWidget *dialog =
-        GTK_WIDGET(gtk_builder_get_object(builder, "about_dialog"));
-
-    gtk_window_set_transient_for(GTK_WINDOW(dialog), GTK_WINDOW(root));
-
-    // Release builder when dialog is closed
-    g_signal_connect_swapped(dialog, "close-request",
-                             G_CALLBACK(g_object_unref), builder);
-
-    gtk_window_present(GTK_WINDOW(dialog));
-}
+#endif // WIHOTSPOT_DIALOGS_H
