@@ -3,4 +3,4 @@ build
 .vscode
 src/ui/resources.c
 wifih.ui~
-about.glade~
+about.ui~

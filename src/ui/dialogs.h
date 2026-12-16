@@ -1,8 +1,5 @@
-//
-// Created by lakinduakash on 13/04/19.
-//
 /*
-Copyright (c) 2021, lakinduaksh
+Copyright (c) 2026, lakinduaksh
         All rights reserved.
 
 Redistribution and use in source and binary forms, with or without
@@ -28,28 +25,14 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
  */
 
-
+#ifndef WIHOTSPOT_DIALOGS_H
+#define WIHOTSPOT_DIALOGS_H
 
 #include <gtk/gtk.h>
-#include "about_ui.h"
 
-static GtkBuilder *builder;
-static GError *error = NULL;
+void close_dialogs(void);
 
-void show_info(GtkWidget *widget, gpointer root) {
+void show_info(GtkWidget *widget, gpointer root);
+void open_qr(GtkWidget *widget, gpointer window, const char* image_path);
 
-    builder = gtk_builder_new();
-    //Load ui description from built resource - need to generate compiled source with glib-compile-resource
-    gtk_builder_add_from_resource(builder,"/org/gtk/wihotspot/about.glade",&error);
-
-    root = gtk_builder_get_object(builder, "about_dialog");
-
-    GtkAboutDialog* dialog= GTK_ABOUT_DIALOG(root);
-    
-    gtk_dialog_run(GTK_DIALOG(dialog));
-
-    gtk_widget_destroy(GTK_WIDGET( dialog));
-    
-    g_signal_connect (dialog, "destroy", G_CALLBACK(gtk_main_quit), NULL);
-
-}
+#endif // WIHOTSPOT_DIALOGS_H

@@ -25,16 +25,33 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 */
 
+#include <gtk/gtk.h>
 #include "ui.h"
 
+static void activate(GtkApplication *app, gpointer data) {
+     GtkWindow *existing = gtk_application_get_active_window(app);
 
-int main(int argc, char *argv[]) {
+     // Use existing window if running.
+     if (existing != NULL) {
+         gtk_window_present(existing);
+         return;
+     }
 
-    g_set_prgname("wihotspot");
-    initUi(argc,argv);
-
-    return 0;
+    if (initUi(app) != 0)
+        g_application_quit(G_APPLICATION(app));
 }
 
+int main(int argc, char **argv) {
+    GtkApplication *app = gtk_application_new(
+        "com.lakinduakash.wifihotspot",
+        (GApplicationFlags) 0
+    );
 
+    g_signal_connect(app, "activate", G_CALLBACK(activate), NULL);
 
+    int status = g_application_run(G_APPLICATION(app), argc, argv);
+
+    g_object_unref(app);
+
+    return status;
+}
