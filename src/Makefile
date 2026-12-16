@@ -20,7 +20,7 @@ _OBJ = main.o ui.o h_prop.o util.o read_config.o about_ui.o qr_ui.o qrgen.o $(BU
 OBJ = $(patsubst %,$(ODIR)/%,$(_OBJ))
 
 # Release optimization flags
-ifeq ($(MAKECMDGOALS),release)
+ifneq ($(filter release,$(MAKECMDGOALS)),)
 	CFLAGS += -Os -flto -DNDEBUG
 	CXXFLAGS += -Os -flto -DNDEBUG
 	LDFLAGS += -flto -Wl,--gc-sections -s
@@ -31,7 +31,8 @@ endif
 wihotspot-gui: $(OBJ)
 	$(CC) -o $(ODIR)/$@ $^ $(CFLAGS) $(LDFLAGS)
 
-release: clean wihotspot-gui
+release: clean
+	$(MAKE) wihotspot-gui CFLAGS='$(CFLAGS)' CXXFLAGS='$(CXXFLAGS)' LDFLAGS='$(LDFLAGS)'
 
 ui/resources.c: ui/glade/wifih.gresource.xml ui/glade/wifih.ui
 	$(GLIB_COMPILE_RESOURCES) ui/glade/wifih.gresource.xml --target=$@ --sourcedir=ui/glade --generate-source
