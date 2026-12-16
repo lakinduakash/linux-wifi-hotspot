@@ -497,6 +497,11 @@ gboolean is_widget_active(GtkWidget *widget) {
     return is_toggle_active(GTK_CHECK_BUTTON(widget));
 }
 
+static gboolean on_main_window_close(GtkWidget *widget, gpointer data) {
+    close_dialogs();
+    on_stop_hp_clicked(widget, NULL);
+    return FALSE;
+}
 
 int initUi(GtkApplication *app) {
     GError *error = NULL;
@@ -528,6 +533,13 @@ int initUi(GtkApplication *app) {
     init_interface_list();
     init_ui_from_config();
     select_default_interfaces();
+
+    g_signal_connect(
+        window,
+        "close-request",
+        G_CALLBACK(on_main_window_close),
+        NULL
+    );
 
     gtk_window_present(window);
 

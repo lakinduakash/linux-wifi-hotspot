@@ -30,6 +30,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 #include <gtk/gtk.h>
 
+void close_dialogs(void);
+
 void show_info(GtkWidget *widget, gpointer root);
 void open_qr(GtkWidget *widget, gpointer window, const char* image_path);
 

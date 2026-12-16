@@ -54,6 +54,8 @@ typedef struct {
     g_signal_connect(entry_##name, "changed", \
                      G_CALLBACK(entry_##name##_warn), NULL);
 
+static gboolean on_main_window_close(GtkWidget *widget, gpointer data);
+
 int initUi(GtkApplication *app);
 
 void init_ui_from_config();

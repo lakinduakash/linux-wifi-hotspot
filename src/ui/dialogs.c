@@ -48,6 +48,18 @@ static void on_dialog_destroy(GtkWidget *dialog, gpointer data) {
         *dialog_ptr = NULL;
 }
 
+void close_dialogs(void) {
+    if (info_dialog) {
+        gtk_window_destroy(GTK_WINDOW(info_dialog));
+        g_clear_object(&info_dialog);
+    }
+
+    if (qr_dialog) {
+        gtk_window_destroy(GTK_WINDOW(qr_dialog));
+        g_clear_object(&qr_dialog);
+    }
+}
+
 static GtkWidget *create_dialog(
     GtkWidget **dialog_ptr,
     const char *resource,
