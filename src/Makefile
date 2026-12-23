@@ -16,7 +16,12 @@ GLIB_COMPILE_RESOURCES = $(shell $(PKGCONFIG) --variable=glib_compile_resources 
 
 BUILT_SRC = resources.c
 
-_OBJ = main.o ui.o h_prop.o util.o read_config.o about_ui.o qr_ui.o qrgen.o $(BUILT_SRC:.c=.o)
+ifneq ($(shell pkg-config --exists ayatana-appindicator3-0.1 && echo yes),)
+CFLAGS += -DHAVE_APPINDICATOR $(shell pkg-config --cflags ayatana-appindicator3-0.1)
+LDFLAGS += $(shell pkg-config --libs ayatana-appindicator3-0.1)
+endif
+
+_OBJ = main.o tray.o ui.o h_prop.o util.o read_config.o about_ui.o qr_ui.o qrgen.o $(BUILT_SRC:.c=.o)
 OBJ = $(patsubst %,$(ODIR)/%,$(_OBJ))
 
 # Determine this makefile's path.
