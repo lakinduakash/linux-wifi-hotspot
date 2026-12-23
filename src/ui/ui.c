@@ -37,6 +37,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 #include "h_prop.h"
 #include "ui.h"
+#include "tray.h"
 #include "read_config.h"
 #include "util.h"
 #include "about_ui.h"
@@ -138,20 +139,34 @@ static ConfigValues configValues;
 
 
 
-static void *stopHp(void *) {
-    if(running_info[0]!=NULL){
-        gtk_label_set_label(label_status,"Stopping ...");
-        start_pb_pulse();
-        lock_all_views(TRUE);
-        startShell(build_kill_create_ap_command(running_info[0]));
-        g_thread_new("init_running",init_running_info,NULL);
-    }
-    return 0;
+static gboolean stopping, checking, check_again;
+static void check_status(void);
+
+static void busy(const char *message) {
+    lock_all_views(TRUE);
+    tray_update(running_info[0] != NULL, TRUE);
+    gtk_label_set_label(label_status, message);
+    if (!pb_pulse_id) start_pb_pulse();
+}
+
+static gboolean stopped(gpointer failed) {
+    stopping = FALSE;
+    if (failed) show_shell_error("Could not stop hotspot");
+    check_status();
+    return G_SOURCE_REMOVE;
+}
+
+static void *stopHp(void *pid) {
+    int result = startShell(build_kill_create_ap_command(pid));
+    g_free(pid);
+    g_idle_add(stopped, GINT_TO_POINTER(result));
+    return NULL;
 }
 
 static void on_create_hp_clicked(GtkWidget *widget, gpointer data) {
 
 
+    if (!gtk_widget_is_sensitive(widget)) return;
     if(init_config_val_input(&configValues) != 0){
         set_error_text(ERROR_IFACE_MSG);
         return;
@@ -167,20 +182,24 @@ static void on_create_hp_clicked(GtkWidget *widget, gpointer data) {
     }
 
 
+    busy("Starting hotspot...");
     if(startShell(build_wh_mkconfig_command(&configValues)) != 0){
+        check_status();
         show_shell_error(ERROR_CONFIG_MSG);
         return;
     }
 
     clear_log();
-    gtk_label_set_label(label_status, "Starting hotspot...");
-    g_thread_new("shell_create_hp", run_create_hp_shell, (void*)build_wh_from_config());
+    g_thread_unref(g_thread_new("shell_create_hp", run_create_hp_shell, (void*)build_wh_from_config()));
 
 
 }
 
 static void on_stop_hp_clicked(GtkWidget *widget, gpointer data) {
-    g_thread_new("shell2", stopHp, NULL);
+    if (!gtk_widget_is_sensitive(widget) || !running_info[0]) return;
+    stopping = TRUE;
+    busy("Stopping hotspot...");
+    g_thread_unref(g_thread_new("shell2", stopHp, g_strdup(running_info[0])));
 
 }
 
@@ -218,6 +237,8 @@ static void init_style_contexts(){
 
 static void set_error_text(const char * text){
     gtk_label_set_label(label_input_error,text);
+    if (text && *text && !gtk_widget_get_visible(GTK_WIDGET(window)))
+        gtk_window_present(GTK_WINDOW(window));
 }
 
 /* create_ap's output is read on a worker thread, and GTK may only be touched
@@ -567,8 +588,9 @@ int initUi(int argc, char *argv[]){
     g_signal_connect (rb_freq_auto, "toggled", G_CALLBACK(update_freq_toggle), NULL);
 
 
-    start_pb_pulse();
-    g_thread_new("init_running",init_running_info,NULL);
+    tray_set_retry_callback(G_CALLBACK(check_status));
+    tray_init(GTK_WINDOW(window), button_create_hp, button_stop_hp);
+    check_status();
 
     init_interface_list();
     init_ui_from_config();
@@ -807,7 +829,8 @@ static guint start_pb_pulse(){
 }
 
 static void stop_pb_pulse(){
-    g_source_remove(pb_pulse_id);
+    if (pb_pulse_id) g_source_remove(pb_pulse_id);
+    pb_pulse_id = 0;
     gtk_widget_set_visible((GtkWidget*)progress_bar,FALSE);
 }
 
@@ -818,42 +841,70 @@ static gboolean update_progress_in_timeout (gpointer pbar)
 }
 
 
-void clear_running_info(){
+typedef struct {
+    char *info[3];
+    gboolean failed;
+} StatusResult;
 
-        g_free(running_info[0]);
-        running_info[0]=NULL;
-}
-
-void* init_running_info(void *){
-
-    clear_running_info();
-    lock_all_views(TRUE);
-
-    gtk_label_set_label(label_status,"Getting running info...");
-
-    get_h_running_info(running_info);
-
-    if(running_info[0]!=NULL){
-
-        char a[BUFSIZE];
-        snprintf(a,BUFSIZE,"Running as PID: %s",running_info[0]);
-        gtk_label_set_label(label_status,a);
-
+/* A stop and the end of the log pipe may both request a refresh. Serialize
+   queries and publish only the latest result on the GTK thread. */
+static gboolean apply_status(gpointer data) {
+    StatusResult *result = data;
+    checking = FALSE;
+    if (check_again) {
+        check_again = FALSE;
+        check_status();
+    } else if (result->failed) {
+        tray_status_failed();
+        stop_pb_pulse();
+        gtk_label_set_label(label_status, "Status unavailable");
+        set_error_text("Could not check hotspot status. Press F5 or choose Open from the tray to retry.");
+    } else {
+        for (int i = 0; i < 3; i++) {
+            g_free(running_info[i]);
+            running_info[i] = g_steal_pointer(&result->info[i]);
+        }
+        gboolean active = running_info[0] != NULL;
+        char label[BUFSIZE] = "Not running";
+        if (active) snprintf(label, sizeof(label), "Running as PID: %s", running_info[0]);
+        gtk_label_set_label(label_status, label);
         lock_all_views(FALSE);
-        lock_running_views(TRUE);
-
-
-    } else{
-
-        gtk_label_set_label(label_status,"Not running");
-        lock_all_views(FALSE);
-        lock_running_views(FALSE);
+        lock_running_views(active);
+        tray_update(active, FALSE);
+        stop_pb_pulse();
     }
-
-    stop_pb_pulse();
-    return 0;
+    for (int i = 0; i < 3; i++) g_free(result->info[i]);
+    g_free(result);
+    return G_SOURCE_REMOVE;
 }
 
+static gpointer query_status(gpointer unused) {
+    StatusResult *result = g_new0(StatusResult, 1);
+    result->failed = get_h_running_info(result->info) != 0;
+    g_idle_add(apply_status, result);
+    return NULL;
+}
+
+static void check_status(void) {
+    if (stopping) return;
+    if (checking) {
+        check_again = TRUE;
+        return;
+    }
+    checking = TRUE;
+    busy("Getting running info...");
+    g_thread_unref(g_thread_new("init_running", query_status, NULL));
+}
+
+static gboolean refresh_after_start(gpointer error) {
+    if (error && !stopping) {
+        set_error_text(error);
+        expand_log();
+    }
+    g_free(error);
+    check_status();
+    return G_SOURCE_REMOVE;
+}
 
 static void *run_create_hp_shell(void *cmd) {
 
@@ -872,14 +923,11 @@ static void *run_create_hp_shell(void *cmd) {
 
     if ((fp = popen(cmd_line, "r")) == NULL) {
         printf("Error opening pipe!\n");
-        set_error_text(ERROR_START_MSG);
-        init_running_info(NULL);
+        g_idle_add(refresh_after_start, g_strdup(ERROR_START_MSG));
         return NULL;
     }
 
     int ap_enabled = 0;
-
-    start_pb_pulse();
 
     /* keep draining until create_ap exits: returning early would leak the
        popen() handle and can block the child on a full pipe buffer */
@@ -891,18 +939,18 @@ static void *run_create_hp_shell(void *cmd) {
 
         if (!ap_enabled && strstr(buf, AP_ENABLED) != NULL) {
             ap_enabled = 1;
-            init_running_info(NULL);
+            g_idle_add(refresh_after_start, NULL);
         }
     }
 
     if (pclose(fp)) {
         printf("Command not found or exited with error status\n");
-        show_shell_error(ERROR_START_MSG);
-        init_running_info(NULL);
+        const char *reason = get_last_shell_error();
+        g_idle_add(refresh_after_start, g_strdup(reason ? reason : ERROR_START_MSG));
         return NULL;
     }
 
-    init_running_info(NULL);
+    g_idle_add(refresh_after_start, NULL);
     return 0;
 }
 

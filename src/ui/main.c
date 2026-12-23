@@ -27,13 +27,45 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 #include "ui.h"
 
+/* ui.c owns the window for the lifetime of its GTK main loop. */
+extern GObject *window;
+
+static gboolean ui_started;
+
+static void activate(GtkApplication *application, gpointer user_data) {
+    (void)user_data;
+    if (ui_started) {
+        if (window != NULL)
+            gtk_window_present(GTK_WINDOW(window));
+        return;
+    }
+
+    ui_started = TRUE;
+    int argc = 0;
+    char **argv = NULL;
+    initUi(argc, argv);
+    g_application_quit(G_APPLICATION(application));
+}
 
 int main(int argc, char *argv[]) {
+    GtkApplication *application;
+    GError *error = NULL;
+    int status;
 
     g_set_prgname("wihotspot");
-    initUi(argc,argv);
+    application = gtk_application_new("org.opensuse.wihotspot", G_APPLICATION_DEFAULT_FLAGS);
+    g_signal_connect(application, "activate", G_CALLBACK(activate), NULL);
 
-    return 0;
+    if (!g_application_register(G_APPLICATION(application), NULL, &error)) {
+        g_printerr("Could not register application: %s\n", error->message);
+        g_clear_error(&error);
+        g_object_unref(application);
+        return 1;
+    }
+
+    status = g_application_run(G_APPLICATION(application), argc, argv);
+    g_object_unref(application);
+    return status;
 }
 
 

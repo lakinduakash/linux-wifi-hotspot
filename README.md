@@ -165,6 +165,16 @@ After connecting to VPN, Open `wihotspot` GUI. Select the virtual interface crea
 
 
 
+## KDE Plasma tray controls
+
+On Fedora, install `libayatana-appindicator-gtk3-devel` alongside the build dependencies before running `make`. If you already built without it, run `make -B` to rebuild the tray module.
+
+Close the window to keep the controls in the tray. Right-click the icon for **Open**, **Start Hotspot** or **Stop Hotspot**, and **Quit**. Launching the program again restores the existing window in the same desktop session. Without a tray, the close button minimizes the window. Press **Ctrl+Q** to quit.
+
+Use **Stop Hotspot** before quitting if you want to disconnect clients. Quitting the app does not send a stop request.
+
+Run `make -C test tray-test` after building with tray support. The tests use Xvfb, a private D-Bus session, Python 3 with dbus-python and PyGObject, and a simulated hotspot backend.
+
 ## Run on Startup
 The `wihotspot` GUI uses `create_ap` to create and manage access points. This service and core logic were originally created by
 [@oblique](http://github.com/oblique), and are now maintained in this

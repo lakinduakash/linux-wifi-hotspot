@@ -50,7 +50,6 @@ void init_interface_list();
 
 void select_default_interfaces();
 
-void* init_running_info(void *);
 
 static gboolean update_progress_in_timeout (gpointer pbar);
 

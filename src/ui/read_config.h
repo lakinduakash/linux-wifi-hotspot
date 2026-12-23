@@ -70,7 +70,9 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
 
+#ifndef CONFIG_FILE_NAME
 #define CONFIG_FILE_NAME "/etc/create_ap.conf"
+#endif
 
 #ifdef __cplusplus
 extern "C" {
